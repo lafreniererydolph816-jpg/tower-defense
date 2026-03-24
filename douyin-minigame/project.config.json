@@ -1,0 +1,9 @@
+{
+  "description": "塔防 - 抖音小游戏（最小示例，请填写 appid）",
+  "appid": "ttxxxxxxxxxxxxxxxx",
+  "projectname": "tower-defense-douyin",
+  "setting": {
+    "es6": true,
+    "minified": false
+  }
+}

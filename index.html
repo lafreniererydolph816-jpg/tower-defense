@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>塔防游戏</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- 主菜单（游戏开始前） -->
+<div id="main-menu-overlay">
+  <div id="main-menu-card">
+    <h1 id="main-menu-title">塔防游戏</h1>
+    <p id="main-menu-sub">Tower Defense</p>
+    <button type="button" id="btn-start-game">开始游戏</button>
+    <button type="button" id="btn-game-intro">游戏介绍</button>
+    <button type="button" id="btn-pre-talent">天赋选择</button>
+  </div>
+</div>
+
+<!-- 游戏介绍（规则与操作，叠在主菜单之上） -->
+<div id="game-intro-overlay" class="hidden" aria-hidden="true">
+  <div id="game-intro-panel" role="dialog" aria-labelledby="game-intro-title">
+    <div id="game-intro-header">
+      <button type="button" id="game-intro-close">← 返回</button>
+      <h2 id="game-intro-title">游戏介绍</h2>
+    </div>
+    <div id="game-intro-body">
+      <section class="game-intro-section">
+        <h3 class="game-intro-h3">游戏规则</h3>
+        <ul class="game-intro-list">
+          <li>在地图<strong>中心</strong>有一座<strong>核心</strong>，被摧毁则游戏失败；守住所有阶段即可胜利。</li>
+          <li>游戏按<strong>阶段</strong>推进：<strong>运营阶段</strong>可建造金矿、伐木场、围墙、工人小屋与防御塔，积累金币与木材。</li>
+          <li><strong>怪物阶段</strong>会有普通怪与精英从边缘进攻；之后还有 <strong>Boss 阶段</strong>，需集中火力应对。</li>
+          <li>左侧可<strong>升级</strong>各类建筑的全局等级，提升产出、围墙生命或塔的输出。</li>
+          <li>消耗资源并满足击杀条件后，可在<strong>核心面板</strong>发起<strong>突破试炼</strong>，击败试炼精英后选择<strong>全局天赋</strong>强化本局能力，并提升核心等级。</li>
+          <li>主菜单的<strong>天赋选择</strong>为开局预选，与局内突破天赋相互独立。</li>
+        </ul>
+      </section>
+      <section class="game-intro-section">
+        <h3 class="game-intro-h3">操作方法</h3>
+        <ul class="game-intro-list">
+          <li><strong>开始游戏</strong>：进入对局；可先通过「天赋选择」配置开局加成再开始。</li>
+          <li><strong>左侧栏</strong>：点击建筑类型选中，再在<strong>空格子</strong>上点击放置；有建筑的格子点击可打开管理面板（加建、拆除、工人指派等）。</li>
+          <li><strong>地图</strong>：按住<strong>鼠标左键拖动</strong>平移视角；<strong>滚轮</strong>缩放。</li>
+          <li><strong>核心</strong>：点击核心格打开面板，可查看生命、等级与突破试炼。</li>
+          <li><strong>Esc</strong>：取消当前选中的建筑类型，或关闭部分面板。</li>
+          <li>界面左上角为资源与击杀点；试炼进行中请优先消灭<strong>紫色试炼精英</strong>。</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- 初始天赋预选界面 -->
+<div id="pre-talent-overlay" class="hidden">
+  <div id="pt-header">
+    <button id="pt-close">← 返回</button>
+    <h2 id="pt-title">初始天赋</h2>
+    <p id="pt-hint">每类最多选择 4 个，效果在每局开始时生效</p>
+  </div>
+
+  <div id="pt-tabs">
+    <button class="pt-tab pt-tab-active" data-cat="ATK">
+      <span class="pt-tab-icon">⚔</span>
+      <span class="pt-tab-label">攻击</span>
+      <span class="pt-tab-cnt" id="pt-cnt-ATK">0 / 4</span>
+    </button>
+    <button class="pt-tab" data-cat="DEF">
+      <span class="pt-tab-icon">🛡</span>
+      <span class="pt-tab-label">防御</span>
+      <span class="pt-tab-cnt" id="pt-cnt-DEF">0 / 4</span>
+    </button>
+    <button class="pt-tab" data-cat="ECO">
+      <span class="pt-tab-icon">◈</span>
+      <span class="pt-tab-label">经济</span>
+      <span class="pt-tab-cnt" id="pt-cnt-ECO">0 / 4</span>
+    </button>
+  </div>
+
+  <div id="pt-list"></div>
+</div>
+
+<!-- 左侧建筑栏 -->
+<div id="sidebar">
+  <div class="sidebar-header">建筑</div>
+
+  <!-- 金矿 -->
+  <div class="sidebar-item">
+    <button class="sidebar-btn" data-type="gold_mine">
+      <canvas class="sidebar-icon" id="sb-icon-gold_mine" width="36" height="36"></canvas>
+      <span class="sb-name">金矿</span>
+    </button>
+    <div class="eco-upgrade" id="eco-up-gold_mine">
+      <div class="eco-stat-row">
+        <span class="eco-lv"   id="eco-lv-gold_mine">Lv.1</span>
+        <span class="eco-rate" id="eco-rate-gold_mine">8 /s</span>
+      </div>
+      <button class="eco-up-btn" id="eco-upbtn-gold_mine">
+        升级
+        <span class="eco-up-cost" id="eco-upcost-gold_mine"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 伐木场 -->
+  <div class="sidebar-item">
+    <button class="sidebar-btn" data-type="lumber_mill">
+      <canvas class="sidebar-icon" id="sb-icon-lumber_mill" width="36" height="36"></canvas>
+      <span class="sb-name">伐木场</span>
+    </button>
+    <div class="eco-upgrade" id="eco-up-lumber_mill">
+      <div class="eco-stat-row">
+        <span class="eco-lv"   id="eco-lv-lumber_mill">Lv.1</span>
+        <span class="eco-rate" id="eco-rate-lumber_mill">8 /s</span>
+      </div>
+      <button class="eco-up-btn" id="eco-upbtn-lumber_mill">
+        升级
+        <span class="eco-up-cost" id="eco-upcost-lumber_mill"></span>
+      </button>
+    </div>
+  </div>
+  <div class="sidebar-item">
+    <button class="sidebar-btn" data-type="arrow_tower">
+      <canvas class="sidebar-icon" id="sb-icon-arrow_tower" width="36" height="36"></canvas>
+      <span class="sb-name">箭塔</span>
+    </button>
+    <div class="eco-upgrade" id="eco-up-arrow_tower">
+      <div class="eco-stat-row">
+        <span class="eco-lv"   id="eco-lv-arrow_tower">Lv.1</span>
+        <span class="eco-rate" id="eco-rate-arrow_tower">Dmg×1 / Aspd×1</span>
+      </div>
+      <button class="eco-up-btn" id="eco-upbtn-arrow_tower">
+        升级
+        <span class="eco-up-cost" id="eco-upcost-arrow_tower"></span>
+      </button>
+    </div>
+  </div>
+  <div class="sidebar-item">
+    <button class="sidebar-btn" data-type="cannon_tower">
+      <canvas class="sidebar-icon" id="sb-icon-cannon_tower" width="36" height="36"></canvas>
+      <span class="sb-name">炮塔</span>
+    </button>
+    <div class="eco-upgrade" id="eco-up-cannon_tower">
+      <div class="eco-stat-row">
+        <span class="eco-lv"   id="eco-lv-cannon_tower">Lv.1</span>
+        <span class="eco-rate" id="eco-rate-cannon_tower">Dmg×1 / Aspd×1</span>
+      </div>
+      <button class="eco-up-btn" id="eco-upbtn-cannon_tower">
+        升级
+        <span class="eco-up-cost" id="eco-upcost-cannon_tower"></span>
+      </button>
+    </div>
+  </div>
+  <!-- 围墙 -->
+  <div class="sidebar-item">
+    <button class="sidebar-btn" data-type="wall">
+      <canvas class="sidebar-icon" id="sb-icon-wall" width="36" height="36"></canvas>
+      <span class="sb-name">围墙</span>
+    </button>
+    <div class="eco-upgrade" id="eco-up-wall">
+      <div class="eco-stat-row">
+        <span class="eco-lv"   id="eco-lv-wall">Lv.1</span>
+        <span class="eco-rate eco-rate-hp" id="eco-rate-wall">HP: 500</span>
+      </div>
+      <button class="eco-up-btn" id="eco-upbtn-wall">
+        升级
+        <span class="eco-up-cost" id="eco-upcost-wall"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 工人小屋 -->
+  <div class="sidebar-item">
+    <button class="sidebar-btn" data-type="worker_hut">
+      <canvas class="sidebar-icon" id="sb-icon-worker_hut" width="36" height="36"></canvas>
+      <span class="sb-name">工人小屋</span>
+    </button>
+    <div class="eco-upgrade" id="eco-up-worker_hut">
+      <div class="eco-stat-row">
+        <span class="eco-lv"   id="eco-lv-worker_hut">Lv.1</span>
+        <span class="eco-rate eco-rate-repair" id="eco-rate-worker_hut">修 20/s</span>
+      </div>
+      <button class="eco-up-btn" id="eco-upbtn-worker_hut">
+        升级
+        <span class="eco-up-cost" id="eco-upcost-worker_hut"></span>
+      </button>
+    </div>
+  </div>
+
+  <div id="sidebar-hint" class="hidden">点击地图<br>放置建筑</div>
+  <div id="force-repair-hint" class="hidden">点击范围内<br>目标建筑</div>
+
+  <!-- 怪物生成率（用于调节普通阶段每波怪物数量） -->
+  <div id="monster-rate-panel">
+    <div class="monster-rate-title">怪物生成率</div>
+    <div class="monster-rate-row">
+      <input
+        id="monster-rate-slider"
+        type="range"
+        min="1"
+        max="4"
+        step="0.1"
+        value="1"
+      />
+      <span id="monster-rate-val">×1.0</span>
+    </div>
+  </div>
+</div>
+
+<!-- 格子管理面板 -->
+<div id="cell-panel">
+  <button class="cp-close" id="cp-close-btn">✕</button>
+
+  <!-- 标题行：图标 + 名称 + 实例数徽标 -->
+  <div class="cp-header">
+    <canvas id="cp-icon" width="28" height="28"></canvas>
+    <div class="cp-title-wrap">
+      <span id="cp-name"></span>
+      <span id="cp-desc"></span>
+    </div>
+    <div class="cp-count-badge">
+      <span id="cp-count">0</span><span id="cp-max">/4</span>
+    </div>
+  </div>
+
+  <!-- 实例列表（最多4行） -->
+  <div id="cp-instances"></div>
+
+  <!-- 建筑属性（单实例数值） -->
+  <div id="cp-stats"></div>
+
+  <!-- 操作按钮 -->
+  <div class="cp-actions">
+    <button class="cp-btn cp-btn-add"     id="cp-btn-add">＋ 加建</button>
+    <button class="cp-btn cp-btn-remove"  id="cp-btn-remove">− 拆除 1 个</button>
+    <button class="cp-btn cp-btn-clear"   id="cp-btn-clear">✕ 全部拆除</button>
+  </div>
+</div>
+
+<!-- 资源 HUD -->
+<div id="resource-hud">
+  <div class="res-item" id="res-gold-item">
+    <span class="res-icon res-gold-icon">◈</span>
+    <div class="res-body">
+      <span class="res-label">黄金</span>
+      <span class="res-value" id="res-gold-val">300</span>
+    </div>
+    <span class="res-rate" id="res-gold-rate">+0/s</span>
+  </div>
+  <div class="res-divider"></div>
+  <div class="res-item" id="res-wood-item">
+    <span class="res-icon res-wood-icon">◆</span>
+    <div class="res-body">
+      <span class="res-label">木材</span>
+      <span class="res-value" id="res-wood-val">200</span>
+    </div>
+    <span class="res-rate" id="res-wood-rate">+0/s</span>
+  </div>
+  <div class="res-divider"></div>
+  <div class="res-item" id="res-kills-item">
+    <span class="res-icon res-kills-icon">☠</span>
+    <div class="res-body">
+      <span class="res-label">击杀点数</span>
+      <div class="res-kills-row">
+        <span class="res-value" id="res-kills-val">0</span>
+        <span class="res-kills-req" id="res-kills-req">/ 30</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 阶段 HUD -->
+<div id="phase-hud">
+  <div id="phase-badge">运营阶段</div>
+  <div id="phase-timer">30</div>
+  <div id="phase-progress">
+    <div id="phase-progress-bar"></div>
+  </div>
+  <div id="phase-meta">第 1 / 4 轮 &nbsp;·&nbsp; 波次 1 / 5</div>
+</div>
+
+<!-- 核心建筑血量 HUD -->
+<div id="core-hud">
+  <div id="core-hud-label">⬡ 核心 <span id="core-hud-lv">Lv.1</span></div>
+  <div id="core-hp-bar">
+    <div id="core-hp-fill"></div>
+  </div>
+  <div id="core-hp-value">1000 / 1000</div>
+</div>
+
+<!-- 核心升级 / 突破面板 -->
+<div id="core-panel">
+  <button class="cp-close" id="core-panel-close">✕</button>
+  <div class="core-panel-title">⬡ 核心建筑</div>
+  <div id="core-panel-level" class="core-panel-meta"></div>
+  <div id="core-panel-kills" class="core-panel-meta"></div>
+  <div id="core-panel-next" class="core-panel-next"></div>
+  <button type="button" id="core-panel-breakthrough" class="core-panel-btn">发起突破试炼</button>
+  <p id="core-panel-hint" class="core-panel-hint">试炼期间将召唤精英怪，击杀后五选一全局天赋。</p>
+</div>
+
+<!-- 全局天赋五选一 -->
+<div id="talent-overlay" class="hidden">
+  <div id="talent-card-wrap">
+    <div id="talent-title">选择一项全局天赋</div>
+    <div id="talent-choices"></div>
+    <button id="talent-confirm-btn" class="hidden">确认选择</button>
+  </div>
+</div>
+
+<!-- 操作提示 -->
+<div id="ui-overlay">
+  <span>拖动：鼠标左键</span><br>
+  <span>缩放：鼠标滚轮</span><br>
+  <span>取消选择：Esc</span>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- 测试工具栏 -->
+<div id="dev-toolbar">
+  <button id="btn-skip-phase">⏭ 跳过阶段</button>
+  <button id="btn-restart">↺ 重新开始</button>
+</div>
+
+<!-- 下波预告面板 -->
+<div id="wave-preview">
+  <div id="wp-header">
+    <div id="wp-title" data-phase="operation">下波预告</div>
+    <div id="wp-subtitle">第 1 轮 · 波次 1 / 5</div>
+  </div>
+  <div id="wp-list"></div>
+</div>
+
+<!-- 游戏结束遮罩 -->
+<div id="end-overlay" class="hidden">
+  <div id="end-card">
+    <div id="end-icon"></div>
+    <div id="end-title"></div>
+    <div id="end-subtitle"></div>
+    <button id="btn-restart-overlay">↺ 重新开始</button>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

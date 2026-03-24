@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=9">
+<title>&#22612;&#38450;&#28216;&#25103;</title>
+<HTA:APPLICATION
+  APPLICATIONNAME="&#22612;&#38450;&#28216;&#25103;"
+  BORDER="thin"
+  CAPTION="yes"
+  MAXIMIZEBUTTON="no"
+  MINIMIZEBUTTON="yes"
+  SHOWINTASKBAR="yes"
+  SINGLEINSTANCE="yes"
+  INNERWIDTH="400"
+  INNERHEIGHT="300"
+/>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: linear-gradient(150deg, #0d1b38 0%, #0f3460 100%);
+  color: #a0c4ff;
+  font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  user-select: none;
+}
+h1 {
+  font-size: 28px;
+  color: #74c0fc;
+  letter-spacing: 8px;
+  text-shadow: 0 0 24px rgba(116,192,252,0.55);
+}
+.sub {
+  font-size: 11px;
+  color: #2d5a8e;
+  letter-spacing: 4px;
+  margin-top: -12px;
+}
+.status-box {
+  width: 300px;
+  padding: 8px 16px;
+  background: rgba(0,0,0,0.35);
+  border: 1px solid rgba(100,160,255,0.18);
+  border-radius: 20px;
+  font-size: 12px;
+  text-align: center;
+  color: #74c0fc;
+}
+.btn {
+  width: 300px;
+  padding: 12px 0;
+  font-size: 15px;
+  font-family: "Microsoft YaHei", Arial, sans-serif;
+  letter-spacing: 3px;
+  background: rgba(100,160,255,0.12);
+  border: 1px solid rgba(100,160,255,0.38);
+  color: #74c0fc;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.btn:hover    { background: rgba(100,160,255,0.26); }
+.btn:disabled { opacity: 0.35; cursor: default; }
+.btn-stop {
+  font-size: 13px;
+  padding: 8px 0;
+  background: rgba(255,100,100,0.08);
+  border-color: rgba(255,100,100,0.28);
+  color: #ff8787;
+}
+.btn-stop:hover { background: rgba(255,100,100,0.22); }
+.note {
+  font-size: 10px;
+  color: #1e3a5a;
+  text-align: center;
+  line-height: 1.9;
+}
+</style>
+</head>
+<body>
+
+<h1>&#22612; &#38450; &#28216; &#25103;</h1>
+<div class="sub">Tower &nbsp; Defense</div>
+
+<div id="status" class="status-box">&#20934;&#22791;&#23601;&#32490;</div>
+
+<button id="btnStart" class="btn" onclick="startGame()">&#9654; &nbsp;&#21551;&#21160;&#28216;&#25103;</button>
+<button id="btnStop"  class="btn btn-stop" onclick="stopGame()" disabled="disabled">&#9646; &nbsp;&#20572;&#27490;&#26381;&#21153;&#22120;</button>
+
+<div class="note">
+  &#38656;&#35201; Node.js &#29615;&#22659; &nbsp;&middot;&nbsp; &#25512;&#33616;&#20351;&#29992; Chrome / Edge &#27983;&#35272;&#22120;<br>
+  &#28216;&#25103;&#22320;&#22336;&#65306;http://127.0.0.1:5500
+</div>
+
+<script language="JScript">
+var shell = new ActiveXObject("WScript.Shell");
+
+function getDir() {
+  var href = String(location.href);
+  href = href.replace(/^file:\/\/\//i, "");
+  href = href.substring(0, href.lastIndexOf("/") + 1);
+  href = href.replace(/\//g, "\\");
+  try { href = decodeURIComponent(href); } catch(e) {}
+  return href;
+}
+
+function setStatus(text, color) {
+  var el = document.getElementById("status");
+  el.innerHTML = text;
+  el.style.color = color || "#74c0fc";
+}
+
+function killPort() {
+  shell.Run(
+    "powershell -NoProfile -Command \"" +
+    "Get-NetTCPConnection -LocalPort 5500 -ErrorAction SilentlyContinue | " +
+    "ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }\"",
+    0, true
+  );
+}
+
+function startGame() {
+  var nodeOk = shell.Run("cmd /c where node >nul 2>&1", 0, true);
+  if (nodeOk !== 0) {
+    setStatus("&#10060; &#26410;&#26816;&#27979;&#21040; Node.js&#65281;&#35831;&#20808;&#23433;&#35013;", "#ff8787");
+    shell.Run("https://nodejs.org", 1, false);
+    return;
+  }
+
+  document.getElementById("btnStart").disabled = true;
+  setStatus("&#9203; &#27491;&#22312;&#37322;&#25918;&#31471;&#21475;...", "#ffd43b");
+  killPort();
+
+  setStatus("&#9203; &#21551;&#21160;&#28216;&#25103;&#26381;&#21153;&#22120;...", "#ffd43b");
+
+  var dir = getDir();
+  // Write a temp bat to avoid quote-hell, then run it
+  var fso = new ActiveXObject("Scripting.FileSystemObject");
+  var tmpBat = dir + "_tmp_start.bat";
+  var f = fso.CreateTextFile(tmpBat, true, false);
+  f.WriteLine("@echo off");
+  f.WriteLine("node \"" + dir + "server.js\"");
+  f.Close();
+  shell.Run("cmd /k \"" + tmpBat + "\"", 2, false);
+
+  window.setTimeout(function() {
+    shell.Run("http://127.0.0.1:5500", 1, false);
+    setStatus("&#10003; &#28216;&#25103;&#24050;&#21551;&#21160;&#65281;&#27983;&#35272;&#22120;&#24050;&#25171;&#24320;", "#69db7c");
+    document.getElementById("btnStop").disabled = false;
+    // Clean up temp file after a moment
+    window.setTimeout(function() {
+      try {
+        var fso2 = new ActiveXObject("Scripting.FileSystemObject");
+        if (fso2.FileExists(tmpBat)) fso2.DeleteFile(tmpBat);
+      } catch(e) {}
+    }, 5000);
+  }, 2500);
+}
+
+function stopGame() {
+  killPort();
+  setStatus("&#9646; &#26381;&#21153;&#22120;&#24050;&#20572;&#27490;", "#a0c4ff");
+  document.getElementById("btnStart").disabled = false;
+  document.getElementById("btnStop").disabled  = true;
+}
+</script>
+</body>
+</html>
